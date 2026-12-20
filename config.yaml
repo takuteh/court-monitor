@@ -1,0 +1,36 @@
+monitor:
+  interval_seconds: 300
+  run_once: false
+
+reservation:
+  dates:
+    - "2026-12-27"
+  time_ranges:
+    - start: "09:00"
+      end: "17:00"
+  facility_keywords:
+    - "庭球場"
+    - "テニス"
+
+site:
+  base_url: "https://shisetsu-reservation.city.kashiwa.lg.jp/index.php?op=top"
+  # ブラウザで検索条件を指定して検索結果を表示し、そのURLをここに貼る
+  results_url: "https://shisetsu-reservation.city.kashiwa.lg.jp/index.php?op=kensaku_koma&UseDate=20261227"
+  available_keywords:
+    - "空き"
+    - "○"
+    - "空"
+  unavailable_keywords:
+    - "予約済"
+    - "予約あり"
+    - "×"
+    - "不可"
+
+notification:
+  discord:
+    enabled: true
+
+state:
+  database: "/app/data/state.sqlite3"
+  screenshot: "/app/data/last_page.png"
+  page_text: "/app/data/last_page.txt"

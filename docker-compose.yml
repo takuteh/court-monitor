@@ -1,0 +1,13 @@
+services:
+  court-monitor:
+    build: .
+    container_name: kashiwa-court-monitor
+    restart: unless-stopped
+    init: true
+    shm_size: "1gb"
+    env_file:
+      - .env
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./data:/app/data
+      - ./app:/app/app
