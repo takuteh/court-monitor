@@ -1,13 +1,27 @@
 services:
-  court-monitor:
+  circle-a:
     build: .
-    container_name: kashiwa-court-monitor
+    container_name: kashiwa-court-monitorA
     restart: unless-stopped
     init: true
     shm_size: "1gb"
     env_file:
       - .env
     volumes:
-      - ./config.yaml:/app/config.yaml:ro
+      - ./config:/app/config:ro
       - ./data:/app/data
       - ./app:/app/app
+    command: ["python", "app/search_court.py", "--config", "config/circle_a.yaml"]
+  circle-b:
+    build: .
+    container_name: kashiwa-court-monitorB
+    restart: unless-stopped
+    init: true
+    shm_size: "1gb"
+    env_file:
+      - .env
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data
+      - ./app:/app/app
+    command: ["python", "app/search_court.py", "--config", "config/circle_b.yaml"]
