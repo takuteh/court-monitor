@@ -1,0 +1,14 @@
+services:
+  circle-a:
+    build: .
+    container_name: login-test
+    restart: unless-stopped
+    init: true
+    shm_size: "1gb"
+    env_file:
+      - .env
+    volumes:
+      #- ./config:/app/config:ro
+      #- ./data:/app/data
+      - ./app:/app/app
+    command: ["sleep", "infinity"]
