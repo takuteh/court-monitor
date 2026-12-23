@@ -152,25 +152,25 @@ def main(target_date, facility, court, time_slots, people):
         browser = p.chromium.launch(headless=True)
         page = browser.new_page()
 
+        candidate = {
+            "date": target_date,
+            "facility": facility,
+            "court": court,
+            "time_slots": time_slots,
+            "people": people,
+        }
+
         try:
             login(page)
 
             reserve_court(page, candidate)
-
-            page.screenshot(
-                path=os.path.join(
-                    os.path.dirname(__file__),
-                    "current_page.png",
-                ),
-                full_page=True,
-            )
 
         finally:
             browser.close()
 
 
 if __name__ == "__main__":
-    candidate = {
+    test = {
         "date": "2027-01-14",
         "facility": "富勢運動場",
         "court": "庭球場人工芝１０面",
@@ -179,9 +179,9 @@ if __name__ == "__main__":
     }
 
     main(
-        candidate["date"],
-        candidate["facility"],
-        candidate["court"],
-        candidate["time_slots"],
-        candidate["people"]
+        test["date"],
+        test["facility"],
+        test["court"],
+        test["time_slots"],
+        test["people"]
     )
