@@ -1,0 +1,32 @@
+court_priority:
+  - priority: 1
+    facilities:
+      - facility: "富勢運動場"
+        courts: 
+          - "庭球場人工芝９面"
+        #   - "庭球場人工芝５面"
+
+      - facility: "柏の葉庭球場"
+        courts:
+          - "１番コート"
+          - "２番コート"
+
+  - priority: 2
+    facilities:
+      - facility: "富勢運動場"
+        courts:
+          - "庭球場人工芝３面"
+          - "庭球場人工芝６面"
+
+time_priority:
+  - priority: 1
+    time_slots:
+      - ["13:00-15:00"]
+
+  - priority: 2
+    time_slots:
+      - ["11:00-13:00"]
+
+  - priority: 3
+    time_slots:
+      - ["15:00-17:00"]

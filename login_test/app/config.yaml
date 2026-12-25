@@ -1,32 +1,20 @@
-court_priority:
-  - priority: 1
-    facilities:
-      - facility: "富勢運動場"
-        courts:
-          - "庭球場人工芝４面"
-          - "庭球場人工芝５面"
+name: tennis
 
-      - facility: "柏の葉庭球場"
-        courts:
-          - "１番コート"
-          - "２番コート"
+dates:
+  - "2027-01-08"
+  - "2027-01-11"
 
-  - priority: 2
-    facilities:
-      - facility: "富勢運動場"
-        courts:
-          - "庭球場人工芝３面"
-          - "庭球場人工芝６面"
+facilities:
+  - "富勢運動場"
+  - "柏の葉庭球場"
 
-time_priority:
-  - priority: 1
-    time_slots:
-      - ["13:00-15:00"]
+time_slots:
+  - "07:00-09:00"
+  - "09:00-11:00"
+  - "11:00-13:00"
+  - "13:00-15:00"
+  - "15:00-17:00"
+  - "17:00-19:00"
+  - "19:00-21:00"
 
-  - priority: 2
-    time_slots:
-      - ["11:00-13:00"]
-
-  - priority: 3
-    time_slots:
-      - ["15:00-17:00"]
+poll_interval: 300

@@ -1,20 +1,20 @@
 import yaml
-from playwright.sync_api import sync_playwright
 
-CONFIG_FILE = "config.yaml"
+CONFIG_FILE = "court_priority.yaml"
+
 
 def get_court_priority(candidate, config):
     """コートの優先度を取得する"""
 
     for priority_group in config["court_priority"]:
         for facility in priority_group["facilities"]:
+
             if facility["facility"] != candidate["facility"]:
                 continue
 
             if candidate["court"] in facility["courts"]:
                 return priority_group["priority"]
 
-    # 設定にないコートは最低優先度
     return 999
 
 
@@ -22,7 +22,8 @@ def get_time_priority(candidate, config):
     """時間帯の優先度を取得する"""
 
     for priority_group in config["time_priority"]:
-        if candidate["time_slots"] in priority_group["time_slots"]:
+
+        if candidate["time"] in priority_group["time_slots"]:
             return priority_group["priority"]
 
     return 999
@@ -38,8 +39,8 @@ def select_best_candidate(results, config):
         results,
         key=lambda x: (
             get_court_priority(x, config),
-            get_time_priority(x, config)
-        )
+            get_time_priority(x, config),
+        ),
     )
 
     return sorted_results[0]
@@ -53,31 +54,31 @@ def main(results):
 
 
 if __name__ == "__main__":
-  
+
     candidates = [
         {
             "date": "2027-01-10",
             "facility": "富勢運動場",
             "court": "庭球場人工芝４面",
-            "time_slots": ["15:00-17:00"],
+            "time": "15:00-17:00",
         },
         {
             "date": "2027-01-10",
             "facility": "柏の葉庭球場",
             "court": "１番コート",
-            "time_slots": ["13:00-15:00"],
+            "time": "13:00-15:00",
         },
         {
             "date": "2027-01-10",
             "facility": "富勢運動場",
             "court": "庭球場人工芝３面",
-            "time_slots": ["13:00-15:00"],
+            "time": "13:00-15:00",
         },
         {
             "date": "2027-01-10",
             "facility": "富勢運動場",
             "court": "庭球場人工芝５面",
-            "time_slots": ["11:00-13:00"],
+            "time": "11:00-13:00",
         },
     ]
 
