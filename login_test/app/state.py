@@ -88,6 +88,9 @@ def main(config_file="config.yaml"):
 
     init_state()
 
+    # 全日付の新しい空きを格納
+    newly_available_all = []
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
 
@@ -109,6 +112,18 @@ def main(config_file="config.yaml"):
                     results,
                 )
 
+                newly_available_all.extend(
+                    [
+                        {
+                            "date": item[0],
+                            "facility": item[1],
+                            "court": item[2],
+                            "time": item[3],
+                        }
+                        for item in newly_available
+                    ]
+                )
+
                 for item in sorted(newly_available):
                     print("新しい空き:", item)
 
@@ -120,6 +135,8 @@ def main(config_file="config.yaml"):
         finally:
             browser.close()
 
+    return newly_available_all
 
 if __name__ == "__main__":
-    main()
+    test=main()
+    print(test)
