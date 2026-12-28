@@ -28,7 +28,17 @@ def get_time_priority(candidate, config):
 
     return 999
 
+def sort_candidates(results, config):
+    """優先度順に並べ替えた全候補を返す"""
 
+    return sorted(
+        results,
+        key=lambda x: (
+            get_court_priority(x, config),
+            get_time_priority(x, config),
+        ),
+    )
+    
 def select_best_candidate(results, config):
     """優先度順に並べ替えて最優先候補を返す"""
 

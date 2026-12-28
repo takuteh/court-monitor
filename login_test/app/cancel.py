@@ -1,163 +1,171 @@
-import os
-from datetime import datetime, date
+import argparse
+from datetime import date, datetime
+from zoneinfo import ZoneInfo
+from collections import defaultdict
 
-from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 
+from config import load_config
+from search import check_availability
 from login import main as login
+from reserve import reserve_court
+from state import init_state, update_availability, cleanup_old_states
+import priority
+
+from notify import (
+    notify_new_availability,
+    notify_reservation_success,
+    notify_reservation_failure,
+    notify_manual_confirmation,
+)
+
+JST = ZoneInfo("Asia/Tokyo")
 
 
-URL = "https://shisetsu-reservation.city.kashiwa.lg.jp/index.php"
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--config", default="config.yaml")
+    args = parser.parse_args()
 
+    config = load_config(args.config)
+    priority_config = load_config("court_priority.yaml")
 
-def to_reiwa_date(target_date):
-    """
-    YYYY-MM-DD を令和の日付表記に変換する。
-    """
-    target = date.fromisoformat(target_date)
+    dates = config["dates"]
+    facilities = set(config["facilities"])
+    time_slots = set(config["time_slots"])
+    people = config["people"]
 
-    reiwa_year = target.year - 2018
+    # SQLite初期化
+    init_state()
 
-    return (
-        f"令和 {reiwa_year}年 "
-        f"{target.month}月{target.day}日"
-    )
-
-
-def cancel(page, candidate):
-    """
-    取消対象の予約を探して詳細画面を開く。
-    """
-
-    # 申込み状況の確認、取消
-    page.locator(
-        'img[alt="申込み状況の確認、取消"]'
-    ).click()
-
-    page.get_by_text(
-        "抽選の落選、予約の取消等は「履歴の確認」画面でご確認ください。"
-    ).wait_for()
-
-    # 日付を令和表記に変換
-    target_date = to_reiwa_date(candidate["date"])
-
-    # 複数時間帯を1つの時間範囲にまとめる
-    target_time = (
-        candidate["time_slots"][0].split("-")[0]
-        + "-"
-        + candidate["time_slots"][-1].split("-")[1]
-    )
-
-    # 予約一覧を取得
-    rows = page.locator("tbody tr")
-
-    for i in range(rows.count()):
-
-        row = rows.nth(i)
-        cells = row.locator("td")
-
-        if cells.count() != 7:
-            continue
-
-        status = cells.nth(0).inner_text().strip()
-
-        date_time = [
-            line.strip()
-            for line in cells.nth(3).inner_text().splitlines()
-            if line.strip()
-        ]
-
-        facility = [
-            line.strip()
-            for line in cells.nth(4).inner_text().splitlines()
-            if line.strip()
-        ]
-
-        if len(date_time) < 2 or len(facility) < 2:
-            continue
-
-        # キャンセル対象と一致するか確認
-        if (
-            status == "予約"
-            and target_date in date_time[0]
-            and target_time == date_time[1]
-            and candidate["facility"] == facility[0]
-            and candidate["court"] == facility[1]
-        ):
-            print("キャンセル対象を発見")
-
-            # 対象行の詳細ボタンをクリック
-            row.locator("a.disp-bt").click()
-
-            page.wait_for_load_state("domcontentloaded")
-
-            page.locator(
-                'input[value="取消"]'
-            ).click()
-
-            page.locator(
-                'input[value="取消"]'
-            ).click()
-
-            page.screenshot(
-                path="/app/app/current_page.png",
-                full_page=True
-            )
-
-            print("キャンセルが成功しました")
-
-            return True
-
-    print("該当する予約が見つかりません")
-
-    return False
-
-
-def main(page, target_date, facility, court, time_slots):
-
-    candidate = {
-        "date": target_date,
-        "facility": facility,
-        "court": court,
-        "time_slots": time_slots,
-    }
-
-    return cancel(page, candidate)
-
-
-if __name__ == "__main__":
-
-    load_dotenv()
-
-    USER_ID = os.environ.get("RESERVATION_USER_ID")
-    PASSWORD = os.environ.get("RESERVATION_PASSWORD")
-
-    if not USER_ID or not PASSWORD:
-        raise RuntimeError(
-            "ログインIDまたはパスワードが設定されていません"
-        )
-
-    test = {
-        "date": "2027-01-14",
-        "facility": "柏の葉庭球場",
-        "court": "庭球場人工芝１面",
-        "time_slots": ["15:00-17:00"],
-    }
+    # 新しく空いた候補を蓄積
+    new_candidates = []
 
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
-        page = browser.new_page()
 
         try:
+            # ==========================================
+            # 1. 空き状況の検索とSQLite更新
+            # ==========================================
+
+            for target_date in dates:
+                print(f"\n検索日: {target_date}")
+
+                results = check_availability(
+                    browser,
+                    target_date,
+                    facilities,
+                    time_slots,
+                )
+
+                print(f"空き件数: {len(results)}")
+
+                newly_available, disappeared = update_availability(
+                    target_date,
+                    results,
+                )
+
+                for item in newly_available:
+                    new_candidates.append({
+                        "date": item[0],
+                        "facility": item[1],
+                        "court": item[2],
+                        "time": item[3],
+                    })
+
+                print(f"新しい空き: {len(newly_available)}件")
+                print(f"空き消失: {len(disappeared)}件")
+
+            cleanup_old_states()
+
+            if not new_candidates:
+                print("新しい空きはありません")
+                return
+
+            # ==========================================
+            # 2. 新しい空きを通知
+            # ==========================================
+
+            notify_new_availability(new_candidates)
+
+            # ==========================================
+            # 3. 優先順位で並べ替え
+            # ==========================================
+
+            candidates = priority.sort_candidates(
+                new_candidates,
+                priority_config,
+            )
+
+            today = datetime.now(JST).date()
+
+            auto_candidates = []
+            manual_candidates = []
+
+            for item in candidates:
+                target = date.fromisoformat(item["date"])
+                days_until = (target - today).days
+
+                if days_until >= 7:
+                    auto_candidates.append(item)
+                else:
+                    manual_candidates.append(item)
+
+            print(f"\n自動予約候補: {len(auto_candidates)}")
+            print(f"手動確認候補: {len(manual_candidates)}")
+
+            notify_manual_confirmation(manual_candidates)
+
+            # ==========================================
+            # 4. 日付ごとに自動予約
+            # ==========================================
+
+            if not auto_candidates:
+                return
+
+            page = browser.new_page()
             login(page)
 
-            main(
-                page,
-                test["date"],
-                test["facility"],
-                test["court"],
-                test["time_slots"],
-            )
+            # 日付ごとに候補をグループ化
+            candidates_by_date = defaultdict(list)
+
+            for item in auto_candidates:
+                candidates_by_date[item["date"]].append(item)
+
+            for target_date, daily_candidates in candidates_by_date.items():
+
+                print(f"\n===== {target_date} の予約 =====")
+
+                # この日付ですでに予約成功したら次の日へ
+                for candidate in daily_candidates:
+
+                    reservation_candidate = {
+                        **candidate,
+                        "time_slots": [candidate["time"]],
+                        "people": people,
+                    }
+
+                    print("予約を試行:", reservation_candidate)
+
+                    success = reserve_court(
+                        page,
+                        reservation_candidate,
+                    )
+
+                    if success:
+                        print(f"{target_date}: 予約成功")
+                        notify_reservation_success(candidate)
+
+                        # この日はもう予約しない
+                        break
+
+                    print("空きがなくなっていました")
+                    notify_reservation_failure(candidate)
 
         finally:
             browser.close()
+
+
+if __name__ == "__main__":
+    main()

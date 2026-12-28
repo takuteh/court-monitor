@@ -5,6 +5,23 @@ import re
 from dotenv import load_dotenv
 from login import main as login
 
+def normalize_reservation_date(text):
+    match = re.search(
+        r"令和\s*(\d+)年\s*(\d+)月\s*(\d+)日",
+        text
+    )
+
+    if not match:
+        return None
+
+    year, month, day = map(int, match.groups())
+
+    return datetime(
+        2018 + year,
+        month,
+        day
+    ).date().isoformat()
+
 def parse_reiwa_datetime(text):
     """
     令和表記を西暦に変換する。
@@ -85,7 +102,7 @@ def get_reservations(page):
             "status": cells.nth(0).inner_text().strip(),
             "reception_number": cells.nth(1).inner_text().strip(),
             "reservation_number": cells.nth(2).inner_text().strip(),
-            "date": date_time[0],
+            "date": normalize_reservation_date(date_time[0]),
             "time": date_time[1],
             "facility": facility[0],
             "court": facility[1],
