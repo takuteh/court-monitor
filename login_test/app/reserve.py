@@ -3,7 +3,7 @@ import os
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 
-from login import main as login, URL
+from kashiwashi_login import main as login, URL
 
 def open_candidate(page, candidate):
     from datetime import date, datetime

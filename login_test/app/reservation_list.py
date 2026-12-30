@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 from datetime import datetime
 import re
 from dotenv import load_dotenv
-from login import main as login
+from kashiwashi_login import main as login
 
 def normalize_reservation_date(text):
     match = re.search(

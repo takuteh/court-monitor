@@ -1,5 +1,6 @@
 import argparse
 import time
+import os
 
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
@@ -9,12 +10,12 @@ from playwright.sync_api import sync_playwright
 
 from config import load_config
 from search import check_availability
-from login import main as login
+from kashiwashi_login import main as login
 from reserve import reserve_court
 from reservation_list import get_reservations
-import priority
+import calculate_court_priority
 
-from notify import (
+from slack_notify import (
     send_slack,
     notify_new_availability,
     notify_reservation_success,
@@ -22,7 +23,7 @@ from notify import (
     notify_manual_confirmation,
 )
 
-from state import (
+from state_manager import (
     init_state,
     update_availability,
     cleanup_old_states,
@@ -39,7 +40,7 @@ JST = ZoneInfo("Asia/Tokyo")
 
 TEST_MODE = True
 INTERVAL = 300  # 5分
-
+CHOUSEISAN_URL = os.environ.get("CHOUSEISAN_URL")
 
 # ==================================================
 # 調整さん登録テスト
@@ -68,7 +69,7 @@ def test_chouseisan():
         f"コート: {candidate['court']}\n"
         f"時間: {candidate['time']}\n"
         "\n"
-        "https://chouseisan.com/s?h=deb44c823c2a428b9683ad8fccc046e7"
+        f"{CHOUSEISAN_URL}"
     )
 
     send_slack(message)
@@ -269,7 +270,7 @@ def main():
                                 f"コート: {candidate['court']}\n"
                                 f"時間: {candidate['time']}\n"
                                 "\n"
-                                "https://chouseisan.com/s?h=deb44c823c2a428b9683ad8fccc046e7"
+                                f"{CHOUSEISAN_URL}"
                             )
 
                             send_slack(message)

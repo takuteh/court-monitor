@@ -1,4 +1,3 @@
-
 import os
 import hmac
 import base64
@@ -11,7 +10,7 @@ load_dotenv()
 
 app = Flask(__name__)
 
-LINE_CHANNEL_ACCESS_TOKEN = "2495cb170872289681cc30412f56053e"
+LINE_CHANNEL_SECRET = os.environ.get("LINE_CHANNEL_SECRET")
 
 
 def verify_signature(body, signature):
