@@ -6,7 +6,36 @@ from datetime import datetime
 load_dotenv()
 
 SLACK_WEBHOOK_URL = os.environ["SLACK_WEBHOOK_URL"]
+LINE_TOKEN = os.environ["LINE_CHANNEL_ACCESS_TOKEN"]
+LINE_GROUP_ID = os.environ["LINE_GROUP_ID"]
 
+def send_line(message: str):
+    url = "https://api.line.me/v2/bot/message/push"
+
+    headers = {
+        "Authorization": f"Bearer {LINE_TOKEN}",
+        "Content-Type": "application/json",
+    }
+
+    payload = {
+        "to": LINE_GROUP_ID,
+        "messages": [
+            {
+                "type": "text",
+                "text": message
+            }
+        ]
+    }
+
+    response = requests.post(
+        url,
+        headers=headers,
+        json=payload,
+        timeout=10
+    )
+
+    response.raise_for_status()
+    print("LINE notification sent")
 
 def send_slack(message):
     response = requests.post(
@@ -77,6 +106,19 @@ def notify_manual_confirmation(candidates):
 
     send_slack("\n".join(message))
 
+def notify_chouseisan_update(candidate):
+    message = (
+        "新しいコートを予約しました、予定を入力してください\n"
+        f"日付: {candidate['date']}\n"
+        f"施設: {candidate['facility']}\n"
+        f"コート: {candidate['court']}\n"
+        f"時間: {candidate['time']}\n"
+        "\n"
+        f"{CHOUSEISAN_URL}"
+    )
+
+    send_line(message)
+    
 if __name__ == "__main__":
     test_candidates = [
         {

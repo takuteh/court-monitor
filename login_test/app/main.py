@@ -15,12 +15,14 @@ from reserve import reserve_court
 from reservation_list import get_reservations
 import calculate_court_priority
 
-from slack_notify import (
+from notify import (
+    send_line,
     send_slack,
     notify_new_availability,
     notify_reservation_success,
     notify_reservation_failure,
     notify_manual_confirmation,
+    notify_chouseisan_update,
 )
 
 from state_manager import (
@@ -61,7 +63,7 @@ def test_chouseisan():
     # 調整さんに実際に登録
     create_chouseisan_candidate(candidate)
 
-    # Slack通知
+    # line通知
     message = (
         "[TEST] 調整さんに候補を追加しました\n"
         f"日付: {candidate['date']}\n"
@@ -72,7 +74,7 @@ def test_chouseisan():
         f"{CHOUSEISAN_URL}"
     )
 
-    send_slack(message)
+    send_line(message)
 
 
 # ==================================================
@@ -259,19 +261,10 @@ def main():
                             create_chouseisan_candidate(candidate)
 
                             # ==================================================
-                            # 9. Slack通知
+                            # 9. LINE通知
                             # ==================================================
 
-                            message = (
-                                "新しいコートを予約しました、予定を入力してください\n"
-                                f"**⚠回答期限：**\n"
-                                f"日付: {candidate['date']}\n"
-                                f"施設: {candidate['facility']}\n"
-                                f"コート: {candidate['court']}\n"
-                                f"時間: {candidate['time']}\n"
-                                "\n"
-                                f"{CHOUSEISAN_URL}"
-                            )
+                            notify_chouseisan_update(candidate)
 
                             send_slack(message)
 
