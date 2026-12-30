@@ -1,5 +1,6 @@
-
 import argparse
+import time
+
 from datetime import date, datetime
 from zoneinfo import ZoneInfo
 from collections import defaultdict
@@ -27,10 +28,58 @@ from state import (
     cleanup_old_states,
 )
 
+from add_schedule import main as create_chouseisan_candidate
+
+
 JST = ZoneInfo("Asia/Tokyo")
 
+# ==================================================
+# 設定
+# ==================================================
+
+TEST_MODE = True
+INTERVAL = 300  # 5分
+
+
+# ==================================================
+# 調整さん登録テスト
+# ==================================================
+
+def test_chouseisan():
+
+    # テスト用candidate
+    candidate = {
+        "date": "2027-01-10",
+        "facility": "富勢運動場",
+        "court": "庭球場人工芝4面",
+        "time": "15:00-17:00",
+    }
+
+    print("調整さん登録テスト:", candidate)
+
+    # 調整さんに実際に登録
+    create_chouseisan_candidate(candidate)
+
+    # Slack通知
+    message = (
+        "[TEST] 調整さんに候補を追加しました\n"
+        f"日付: {candidate['date']}\n"
+        f"施設: {candidate['facility']}\n"
+        f"コート: {candidate['court']}\n"
+        f"時間: {candidate['time']}\n"
+        "\n"
+        "https://chouseisan.com/s?h=deb44c823c2a428b9683ad8fccc046e7"
+    )
+
+    send_slack(message)
+
+
+# ==================================================
+# 通常運用
+# ==================================================
 
 def main():
+
     parser = argparse.ArgumentParser()
     parser.add_argument("--config", default="config.yaml")
     args = parser.parse_args()
@@ -56,6 +105,7 @@ def main():
             results = []
 
             for target_date in dates:
+
                 print(f"\n検索日: {target_date}")
 
                 items = check_availability(
@@ -108,6 +158,7 @@ def main():
             manual_candidates = []
 
             for item in candidates:
+
                 target = date.fromisoformat(item["date"])
                 days_until = (target - today).days
 
@@ -138,6 +189,7 @@ def main():
             try:
                 login(reservation_page)
                 reservations = get_reservations(reservation_page)
+
             finally:
                 reservation_page.close()
 
@@ -148,6 +200,7 @@ def main():
             }
 
             print("\n予約済みの日付:")
+
             for reserved_date in sorted(reserved_dates):
                 print(reserved_date)
 
@@ -182,7 +235,6 @@ def main():
 
                     print("予約を試行:", reservation_candidate)
 
-                    # 候補ごとに新しいページを作成
                     reservation_page = browser.new_page()
 
                     try:
@@ -194,13 +246,24 @@ def main():
                         )
 
                         if success:
+
                             print(f"{target_date}: 予約成功")
+
                             notify_reservation_success(candidate)
-                            #調整さんに追加
-                            #LINEに通知、新しくコートが予約できました。回答期限は日です。
+
+                            # ==================================================
+                            # 8. 調整さんに候補を追加
+                            # ==================================================
+
+                            create_chouseisan_candidate(candidate)
+
+                            # ==================================================
+                            # 9. Slack通知
+                            # ==================================================
+
                             message = (
                                 "新しいコートを予約しました、予定を入力してください\n"
-                                f"** ⚠回答期限： **\n"
+                                f"**⚠回答期限：**\n"
                                 f"日付: {candidate['date']}\n"
                                 f"施設: {candidate['facility']}\n"
                                 f"コート: {candidate['court']}\n"
@@ -208,21 +271,49 @@ def main():
                                 "\n"
                                 "https://chouseisan.com/s?h=deb44c823c2a428b9683ad8fccc046e7"
                             )
+
                             send_slack(message)
+
                             reserved_dates.add(target_date)
                             break
 
                         print("空きがなくなっていました")
                         notify_reservation_failure(candidate)
 
-                    except Exception:
-                        print("予約処理でエラーが発生しました")
+                    except Exception as e:
+
+                        print(f"予約処理でエラーが発生しました: {e}")
                         raise
+
+                    finally:
+                        reservation_page.close()
 
         finally:
             browser.close()
 
 
+# ==================================================
+# メイン処理
+# ==================================================
+
 if __name__ == "__main__":
-    while True:
-        main()
+
+    if TEST_MODE:
+
+        print("===== 調整さん登録テスト =====")
+        test_chouseisan()
+
+    else:
+
+        print("===== 通常運用モード =====")
+
+        while True:
+
+            try:
+                main()
+
+            except Exception as e:
+                print(f"処理中にエラーが発生しました: {e}")
+
+            print(f"{INTERVAL}秒後に再実行します...")
+            time.sleep(INTERVAL)

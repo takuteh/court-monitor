@@ -6,8 +6,8 @@ load_dotenv()
 
 URL = "https://chouseisan.com/"
 
-USER_ID = os.environ.get("RESERVATION_USER_ID")
-PASSWORD = os.environ.get("RESERVATION_PASSWORD")
+USER_ID = os.environ.get("CHOUSEISAN_USER_ID")
+PASSWORD = os.environ.get("CHOUSEISAN_PASSWORD")
 
 
 def main(page):
