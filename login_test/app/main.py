@@ -31,7 +31,7 @@ from state_manager import (
     cleanup_old_states,
 )
 
-from add_schedule import main as create_chouseisan_candidate
+from chouseisan_add_schedule import main as create_chouseisan_candidate
 
 
 JST = ZoneInfo("Asia/Tokyo")

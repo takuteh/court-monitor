@@ -2,7 +2,7 @@ from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 from datetime import date
 
-from login_chouseisan import main as login
+from chouseisan_login import main as login
 
 
 def create_chouseisan_candidate(candidate):
