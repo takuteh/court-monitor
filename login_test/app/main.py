@@ -105,7 +105,8 @@ def main():
             # 1. 空き状況を検索
             # ==================================================
 
-            results = []
+            current_available = []
+            newly_available = []
 
             for target_date in dates:
 
@@ -120,22 +121,34 @@ def main():
 
                 print(f"空き件数: {len(items)}")
 
-                newly_available, disappeared = update_availability(
-                    target_date,
-                    items,
-                )
-
-                print(f"新しい空き: {len(newly_available)}件")
-                print(f"空き消失: {len(disappeared)}件")
-
-                results.extend([
+                # 現在空いている全コートを保存
+                current_available.extend([
                     {
                         "date": item[0],
                         "facility": item[1],
                         "court": item[2],
                         "time": item[3],
                     }
-                    for item in newly_available
+                    for item in items
+                ])
+                
+                # SQLiteと比較して新しい空きを検出
+                new_items, disappeared = update_availability(
+                    target_date,
+                    items,
+                )
+
+                print(f"新しい空き: {len(new_items)}件")
+                print(f"空き消失: {len(disappeared)}件")
+
+                newly_available.extend([
+                    {
+                        "date": item[0],
+                        "facility": item[1],
+                        "court": item[2],
+                        "time": item[3],
+                    }
+                    for item in new_items
                 ])
 
             cleanup_old_states()
@@ -144,14 +157,14 @@ def main():
             # 2. 新しい空き状況を通知
             # ==================================================
 
-            notify_new_availability(results)
+            notify_new_availability(newly_available)
 
             # ==================================================
             # 3. 優先順位で並べ替え
             # ==================================================
 
             candidates = priority.sort_candidates(
-                results,
+                current_available,
                 priority_config,
             )
 
