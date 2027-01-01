@@ -1,9 +1,11 @@
+import os
 from dotenv import load_dotenv
 from playwright.sync_api import sync_playwright
 from datetime import date
 
 from chouseisan_login import main as login
 
+CHOUSEISAN_EVENT_NAME = os.environ.get("CHOUSEISAN_EVENT_NAME")
 
 def create_chouseisan_candidate(candidate):
     target_date = date.fromisoformat(candidate["date"])
@@ -54,8 +56,8 @@ def main(candidate):
         try:
             login(page)
 
-            page.get_by_role("heading", name="県柏テニス部").click()
-            page.get_by_text("県柏テニス部").wait_for()
+            page.get_by_role("heading", name=CHOUSEISAN_EVENT_NAME).click()
+            page.get_by_text(CHOUSEISAN_EVENT_NAME).wait_for()
 
             page.get_by_text("幹事メニュー", exact=True).click()
             page.get_by_text("イベントを編集する", exact=True).click()
