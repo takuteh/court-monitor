@@ -32,7 +32,7 @@ from state_manager import (
 )
 
 from chouseisan_add_schedule import main as create_chouseisan_candidate
-
+from datetime import date, timedelta
 
 JST = ZoneInfo("Asia/Tokyo")
 
@@ -52,7 +52,8 @@ def test_chouseisan():
 
     # テスト用candidate
     candidate = {
-        "date": "2027-01-10",
+        "cancel_date": "2027-01-10",
+        "date": "2027-01-17",
         "facility": "富勢運動場",
         "court": "庭球場人工芝4面",
         "time": "15:00-17:00",
@@ -62,24 +63,24 @@ def test_chouseisan():
 
     # 調整さんに実際に登録
     create_chouseisan_candidate(candidate)
-
-    # line通知
-    message = (
-        "[TEST] 調整さんに候補を追加しました\n"
-        f"日付: {candidate['date']}\n"
-        f"施設: {candidate['facility']}\n"
-        f"コート: {candidate['court']}\n"
-        f"時間: {candidate['time']}\n"
-        "\n"
-        f"{CHOUSEISAN_URL}"
-    )
-
-    send_line(message)
+    
+    is_test = True
+    notify_chouseisan_update(candidate,is_test)
 
 
 # ==================================================
 # 通常運用
 # ==================================================
+
+def calculate_cancel_date(reservation_date):
+    target = date.fromisoformat(reservation_date)
+    cancel_date = target - timedelta(days=7)
+
+    if cancel_date <= datetime.now(JST).date():
+        return None
+
+    return cancel_date.isoformat()
+
 
 def main():
 
@@ -264,22 +265,25 @@ def main():
                         if success:
 
                             print(f"{target_date}: 予約成功")
+                            
+                            reservation_record = {
+                                **candidate,
+                                "cancel_date": calculate_cancel_date(candidate["date"]),
+                            }
 
-                            notify_reservation_success(candidate)
+                            notify_reservation_success(reservation_record)
 
                             # ==================================================
                             # 8. 調整さんに候補を追加
                             # ==================================================
 
-                            create_chouseisan_candidate(candidate)
+                            create_chouseisan_candidate(reservation_record)
 
                             # ==================================================
                             # 9. LINE通知
                             # ==================================================
-
-                            notify_chouseisan_update(candidate)
-
-                            send_slack(message)
+                            is_test = False
+                            notify_chouseisan_update(reservation_record,is_test)
 
                             reserved_dates.add(target_date)
                             break

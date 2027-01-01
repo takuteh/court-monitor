@@ -113,10 +113,12 @@ def notify_manual_confirmation(candidates):
 
     send_slack("\n".join(message))
 
-def notify_chouseisan_update(candidate):
+def notify_chouseisan_update(candidate,is_test):
     weekday = get_weekday(candidate["date"])
     message = (
         "* 新しいコートを予約しました、予定を入力してください *\n"
+        f"⚠期限⚠: {candidate['cancel_date']}\n"
+        "\n"
         f"【日付】: {candidate['date']}({weekday})\n"
         f"【施設】: {candidate['facility']}\n"
         f"【コート】: {candidate['court']}\n"
@@ -124,8 +126,11 @@ def notify_chouseisan_update(candidate):
         "\n"
         f"{CHOUSEISAN_URL}"
     )
-
-    send_line(message)
+    
+    if is_test:
+        send_slack(message)
+    else:
+        send_line(message)
     
 if __name__ == "__main__":
     test_candidates = [{
